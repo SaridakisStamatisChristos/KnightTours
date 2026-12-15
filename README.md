@@ -1,6 +1,6 @@
 # KnightTours — exact closed knight-tour counter
 
-**Observed:** all non-default boards, the independent oracle, and the first default computation passed locally. Three-run qualification remains in progress.
+**Verified:** all 36 ordered boards, independent oracle, and three default runs locally and on CI passed. Official grading remains on the consumer machine.
 
 ## Build and run
 
@@ -29,8 +29,12 @@ Reference: B. D. McKay, *Knight's Tours of an 8 × 8 Chessboard*, Technical Repo
 - GCC 14.2.0; virtualized AMD EPYC 9V74, five visible logical CPUs, four-CPU quota, 4 GiB container memory; no GPU. Not a consumer-machine benchmark.
 - 26/26 ordered boards of at most 36 squares passed the independent cross-check (0.17 s, peak RSS 2,312 KiB). UBSan cross-check passed.
 - All 35 non-default boards completed, matched the baseline, and passed transpose and zero-case checks. Thread-count consistency verified at 1, 4, 16 and 64 workers on 6 × 6.
-- First default run: 213.49 s wall time; peak RSS 394,980 KiB; peak tracked heap 402,653,216 bytes. Both outputs matched the references; exit 0. This run overlapped other local workloads.
+- Local default runs: 213.49, 212.66, 210.60 s; peak RSS 394980, 394968, 394972 KiB respectively. All exit 0 with exact outputs. First run overlapped other local workloads. Peak tracked heap 402653216 bytes.
+- Extra tests: 1,204,285 matching predicate comparisons and 94 nonidentity fixed-count comparisons, zero mismatches.
+- CI default runs: 151.20, 152.88, 151.60 s; peak RSS at most 396876 KiB. All exit 0 with exact outputs.
 - 649 source lines, maximum length 112, no prohibited numeric literals. Exact integer arithmetic, checked accumulated counts, ordinary-heap limit 12 GiB. OS RSS includes additional stack/runtime overhead and is measured externally by GNU time.
-- Two further timed default runs are required for the local submission. Open tours remain locked pending full qualification.
+- Baseline exceeded a local 600 s cutoff; it is not the submitted executable. Open tours are not implemented in this closed-tour submission.
 
 The CI workflow captures raw stdout, stderr, exit statuses and timing on a single runner per full qualification job. Expected answers appear only in the external verification workflow, never in the counter.
+
+[Actual raw outputs](RAW_OUTPUTS.txt) · [Successful CI](https://github.com/SaridakisStamatisChristos/KnightTours/actions/runs/49639989211) · [89 original evidence files](https://github.com/SaridakisStamatisChristos/KnightTours/actions/runs/49639989211/artifacts/16928465265).
