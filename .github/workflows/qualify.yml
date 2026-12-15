@@ -116,20 +116,8 @@ jobs:
             cat "evidence/open-default-$i.stderr"
             test "$status" -eq 0
             test "$(wc -l < "evidence/open-default-$i.stdout")" -eq 2
-            grep -q '^open_tours=[0-9]\+
-        if: always()
-        with:
-          name: raw-qualification-evidence
-          path: evidence/
-          if-no-files-found: error
- "evidence/open-default-$i.stdout"
-            grep -q '^up_to_symmetry=[0-9]\+
-        if: always()
-        with:
-          name: raw-qualification-evidence
-          path: evidence/
-          if-no-files-found: error
- "evidence/open-default-$i.stdout"
+            grep -Eq '^open_tours=[0-9]+$' "evidence/open-default-$i.stdout"
+            grep -Eq '^up_to_symmetry=[0-9]+$' "evidence/open-default-$i.stdout"
             if [[ "$i" != 1 ]]; then cmp evidence/open-default-1.stdout "evidence/open-default-$i.stdout"; fi
           done
           cp evidence/open-default-1.stdout evidence/open-8-8.stdout
