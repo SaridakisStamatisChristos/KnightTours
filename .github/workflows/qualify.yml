@@ -1,0 +1,86 @@
+name: exact-count qualification
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qualify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record environment and audit source
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          { g++ --version; lscpu; free -h; sha256sum knight_tours.cpp; } > evidence/environment.txt
+          python3 - <<'PY'
+          from pathlib import Path
+          s = Path("knight_tours.cpp").read_text()
+          assert len(s.splitlines()) < 2000
+          assert max(map(len, s.splitlines())) <= 120
+          assert len(list(Path(".").glob("*.cpp"))) == 1
+          for n in (13267364410532, 1658420855433, 9862):
+              for k in (1, 2, 4, 8, 16):
+                  assert str(n*k) not in s
+          PY
+          g++ -std=c++20 -O3 -march=native -pthread knight_tours.cpp -o knight_tours
+      - name: Small independent oracle, all non-default boards, transposes
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/time -v timeout 1800 ./knight_tours --crosscheck > evidence/crosscheck.stdout 2> evidence/crosscheck.stderr
+          cat evidence/crosscheck.stdout
+          for r in {3..8}; do
+            for c in {3..8}; do
+              if [[ "$r-$c" == 8-8 ]]; then continue; fi
+              /usr/bin/time -v ./knight_tours --board "$r" "$c" > "evidence/board-$r-$c.stdout" 2> "evidence/board-$r-$c.stderr"
+              echo "board $r $c"
+              cat "evidence/board-$r-$c.stdout"
+            done
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("evidence")
+          for r in range(3,9):
+              for c in range(3,9):
+                  if r == c == 8: continue
+                  a = (root/f"board-{r}-{c}.stdout").read_text()
+                  assert a == (root/f"board-{c}-{r}.stdout").read_text()
+                  assert len(a.splitlines()) == 2
+                  if min(r,c) in (3,4) or (r%2 and c%2):
+                      assert a == "closed_tours=0\nup_to_symmetry=0\n"
+          assert (root/"board-6-6.stdout").read_text().splitlines()[0] == "closed_tours=9862"
+          assert len((root/"crosscheck.stdout").read_text().splitlines()) == 26
+          PY
+          ./knight_tours --board 6 6 --threads 1 > evidence/thread-1.stdout 2> evidence/thread-1.stderr
+          ./knight_tours --board 6 6 --threads 4 > evidence/thread-4.stdout 2> evidence/thread-4.stderr
+          cmp evidence/thread-1.stdout evidence/thread-4.stdout
+      - name: Three default runs on this runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'closed_tours=13267364410532\nup_to_symmetry=1658420855433\n' > evidence/expected.stdout
+          for i in 1 2 3; do
+            echo "default run $i"
+            set +e
+            /usr/bin/time -v ./knight_tours > "evidence/default-$i.stdout" 2> "evidence/default-$i.stderr"
+            status=$?
+            set -e
+            echo "$status" > "evidence/default-$i.exit"
+            cat "evidence/default-$i.stdout"
+            cat "evidence/default-$i.stderr"
+            test "$status" -eq 0
+            cmp evidence/expected.stdout "evidence/default-$i.stdout"
+          done
+          cp evidence/default-1.stdout evidence/board-8-8.stdout
+          cp evidence/default-1.stderr evidence/board-8-8.stderr
+          echo "All three default runs matched the reference."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-qualification-evidence
+          path: evidence/
+          if-no-files-found: error
