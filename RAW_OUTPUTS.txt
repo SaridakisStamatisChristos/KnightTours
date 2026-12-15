@@ -1,0 +1,357 @@
+CI job 152883997349, run 49639989211; GitHub transport timestamps removed, program lines unchanged.
+Complete original stdout/stderr files: https://github.com/SaridakisStamatisChristos/KnightTours/actions/runs/49639989211/artifacts/16928465265
+
+--crosscheck stdout
+3x3 primary=0,0 oracle=0,0 OK
+3x4 primary=0,0 oracle=0,0 OK
+3x5 primary=0,0 oracle=0,0 OK
+3x6 primary=0,0 oracle=0,0 OK
+3x7 primary=0,0 oracle=0,0 OK
+3x8 primary=0,0 oracle=0,0 OK
+4x3 primary=0,0 oracle=0,0 OK
+4x4 primary=0,0 oracle=0,0 OK
+4x5 primary=0,0 oracle=0,0 OK
+4x6 primary=0,0 oracle=0,0 OK
+4x7 primary=0,0 oracle=0,0 OK
+4x8 primary=0,0 oracle=0,0 OK
+5x3 primary=0,0 oracle=0,0 OK
+5x4 primary=0,0 oracle=0,0 OK
+5x5 primary=0,0 oracle=0,0 OK
+5x6 primary=8,3 oracle=8,3 OK
+5x7 primary=0,0 oracle=0,0 OK
+6x3 primary=0,0 oracle=0,0 OK
+6x4 primary=0,0 oracle=0,0 OK
+6x5 primary=8,3 oracle=8,3 OK
+6x6 primary=9862,1245 oracle=9862,1245 OK
+7x3 primary=0,0 oracle=0,0 OK
+7x4 primary=0,0 oracle=0,0 OK
+7x5 primary=0,0 oracle=0,0 OK
+8x3 primary=0,0 oracle=0,0 OK
+8x4 primary=0,0 oracle=0,0 OK
+
+Board stdout:
+board 3 3
+closed_tours=0
+up_to_symmetry=0
+
+board 3 4
+closed_tours=0
+up_to_symmetry=0
+
+board 3 5
+closed_tours=0
+up_to_symmetry=0
+
+board 3 6
+closed_tours=0
+up_to_symmetry=0
+
+board 3 7
+closed_tours=0
+up_to_symmetry=0
+
+board 3 8
+closed_tours=0
+up_to_symmetry=0
+
+board 4 3
+closed_tours=0
+up_to_symmetry=0
+
+board 4 4
+closed_tours=0
+up_to_symmetry=0
+
+board 4 5
+closed_tours=0
+up_to_symmetry=0
+
+board 4 6
+closed_tours=0
+up_to_symmetry=0
+
+board 4 7
+closed_tours=0
+up_to_symmetry=0
+
+board 4 8
+closed_tours=0
+up_to_symmetry=0
+
+board 5 3
+closed_tours=0
+up_to_symmetry=0
+
+board 5 4
+closed_tours=0
+up_to_symmetry=0
+
+board 5 5
+closed_tours=0
+up_to_symmetry=0
+
+board 5 6
+closed_tours=8
+up_to_symmetry=3
+
+board 5 7
+closed_tours=0
+up_to_symmetry=0
+
+board 5 8
+closed_tours=44202
+up_to_symmetry=11056
+
+board 6 3
+closed_tours=0
+up_to_symmetry=0
+
+board 6 4
+closed_tours=0
+up_to_symmetry=0
+
+board 6 5
+closed_tours=8
+up_to_symmetry=3
+
+board 6 6
+closed_tours=9862
+up_to_symmetry=1245
+
+board 6 7
+closed_tours=1067638
+up_to_symmetry=267183
+
+board 6 8
+closed_tours=55488142
+up_to_symmetry=13873444
+
+board 7 3
+closed_tours=0
+up_to_symmetry=0
+
+board 7 4
+closed_tours=0
+up_to_symmetry=0
+
+board 7 5
+closed_tours=0
+up_to_symmetry=0
+
+board 7 6
+closed_tours=1067638
+up_to_symmetry=267183
+
+board 7 7
+closed_tours=0
+up_to_symmetry=0
+
+board 7 8
+closed_tours=34524432316
+up_to_symmetry=8631113571
+
+board 8 3
+closed_tours=0
+up_to_symmetry=0
+
+board 8 4
+closed_tours=0
+up_to_symmetry=0
+
+board 8 5
+closed_tours=44202
+up_to_symmetry=11056
+
+board 8 6
+closed_tours=55488142
+up_to_symmetry=13873444
+
+board 8 7
+closed_tours=34524432316
+up_to_symmetry=8631113571
+
+board 8 8 (default run 1 stdout)
+closed_tours=13267364410532
+up_to_symmetry=1658420855433
+
+Three sequential default runs (stdout then stderr including GNU time):
+default run 1
+closed_tours=13267364410532
+up_to_symmetry=1658420855433
+half covers=70433448 signatures=7934470
+half_left ms=13482 peak_heap_bytes=402653216
+half_right ms=0 peak_heap_bytes=402653216
+crossing_patterns ms=9 peak_heap_bytes=402653216
+join_groups_dispatched=32768/453741
+join_groups_dispatched=65536/453741
+join_groups_dispatched=98304/453741
+join_groups_dispatched=131072/453741
+join_groups_dispatched=163840/453741
+join_groups_dispatched=196608/453741
+join_groups_dispatched=229376/453741
+join_groups_dispatched=262144/453741
+join_groups_dispatched=294912/453741
+join_groups_dispatched=327680/453741
+join_groups_dispatched=360448/453741
+join_groups_dispatched=393216/453741
+join_groups_dispatched=425984/453741
+join ms=116245 peak_heap_bytes=402653216
+fixed[0]=13267364410532
+fixed[1]=0
+fixed_symmetry ms=11716 peak_heap_bytes=402653216
+fixed[2]=0
+fixed_symmetry ms=4498 peak_heap_bytes=402653216
+fixed[3]=2432932
+fixed_symmetry ms=5168 peak_heap_bytes=402653216
+fixed[4]=0
+fixed_symmetry ms=23 peak_heap_bytes=402653216
+fixed[5]=0
+fixed_symmetry ms=0 peak_heap_bytes=402653216
+fixed[6]=0
+fixed_symmetry ms=0 peak_heap_bytes=402653216
+fixed[7]=0
+fixed_symmetry ms=48 peak_heap_bytes=402653216
+board_total ms=151201 peak_heap_bytes=402653216
+	Command being timed: "./knight_tours"
+	User time (seconds): 497.14
+	System time (seconds): 0.29
+	Percent of CPU this job got: 328%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:31.20
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 396876
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 175445
+	Voluntary context switches: 13
+	Involuntary context switches: 69154
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+default run 2
+closed_tours=13267364410532
+up_to_symmetry=1658420855433
+half covers=70433448 signatures=7934470
+half_left ms=14255 peak_heap_bytes=402653216
+half_right ms=0 peak_heap_bytes=402653216
+crossing_patterns ms=9 peak_heap_bytes=402653216
+join_groups_dispatched=32768/453741
+join_groups_dispatched=65536/453741
+join_groups_dispatched=98304/453741
+join_groups_dispatched=131072/453741
+join_groups_dispatched=163840/453741
+join_groups_dispatched=196608/453741
+join_groups_dispatched=229376/453741
+join_groups_dispatched=262144/453741
+join_groups_dispatched=294912/453741
+join_groups_dispatched=327680/453741
+join_groups_dispatched=360448/453741
+join_groups_dispatched=393216/453741
+join_groups_dispatched=425984/453741
+join ms=117372 peak_heap_bytes=402653216
+fixed[0]=13267364410532
+fixed[1]=0
+fixed_symmetry ms=11602 peak_heap_bytes=402653216
+fixed[2]=0
+fixed_symmetry ms=4428 peak_heap_bytes=402653216
+fixed[3]=2432932
+fixed_symmetry ms=5126 peak_heap_bytes=402653216
+fixed[4]=0
+fixed_symmetry ms=23 peak_heap_bytes=402653216
+fixed[5]=0
+fixed_symmetry ms=0 peak_heap_bytes=402653216
+fixed[6]=0
+fixed_symmetry ms=0 peak_heap_bytes=402653216
+fixed[7]=0
+fixed_symmetry ms=48 peak_heap_bytes=402653216
+board_total ms=152875 peak_heap_bytes=402653216
+	Command being timed: "./knight_tours"
+	User time (seconds): 502.21
+	System time (seconds): 0.33
+	Percent of CPU this job got: 328%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:32.88
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 396816
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 175444
+	Voluntary context switches: 11
+	Involuntary context switches: 65442
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
+default run 3
+closed_tours=13267364410532
+up_to_symmetry=1658420855433
+half covers=70433448 signatures=7934470
+half_left ms=13460 peak_heap_bytes=402653216
+half_right ms=0 peak_heap_bytes=402653216
+crossing_patterns ms=9 peak_heap_bytes=402653216
+join_groups_dispatched=32768/453741
+join_groups_dispatched=65536/453741
+join_groups_dispatched=98304/453741
+join_groups_dispatched=131072/453741
+join_groups_dispatched=163840/453741
+join_groups_dispatched=196608/453741
+join_groups_dispatched=229376/453741
+join_groups_dispatched=262144/453741
+join_groups_dispatched=294912/453741
+join_groups_dispatched=327680/453741
+join_groups_dispatched=360448/453741
+join_groups_dispatched=393216/453741
+join_groups_dispatched=425984/453741
+join ms=116553 peak_heap_bytes=402653216
+fixed[0]=13267364410532
+fixed[1]=0
+fixed_symmetry ms=11814 peak_heap_bytes=402653216
+fixed[2]=0
+fixed_symmetry ms=4533 peak_heap_bytes=402653216
+fixed[3]=2432932
+fixed_symmetry ms=5142 peak_heap_bytes=402653216
+fixed[4]=0
+fixed_symmetry ms=23 peak_heap_bytes=402653216
+fixed[5]=0
+fixed_symmetry ms=0 peak_heap_bytes=402653216
+fixed[6]=0
+fixed_symmetry ms=0 peak_heap_bytes=402653216
+fixed[7]=0
+fixed_symmetry ms=50 peak_heap_bytes=402653216
+board_total ms=151596 peak_heap_bytes=402653216
+	Command being timed: "./knight_tours"
+	User time (seconds): 498.69
+	System time (seconds): 0.29
+	Percent of CPU this job got: 329%
+	Elapsed (wall clock) time (h:mm:ss or m:ss): 2:31.60
+	Average shared text size (kbytes): 0
+	Average unshared data size (kbytes): 0
+	Average stack size (kbytes): 0
+	Average total size (kbytes): 0
+	Maximum resident set size (kbytes): 396872
+	Average resident set size (kbytes): 0
+	Major (requiring I/O) page faults: 0
+	Minor (reclaiming a frame) page faults: 175449
+	Voluntary context switches: 7
+	Involuntary context switches: 65102
+	Swaps: 0
+	File system inputs: 0
+	File system outputs: 40
+	Socket messages sent: 0
+	Socket messages received: 0
+	Signals delivered: 0
+	Page size (bytes): 4096
+	Exit status: 0
