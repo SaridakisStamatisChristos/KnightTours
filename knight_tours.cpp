@@ -261,62 +261,122 @@ struct Cut {
         return result;
     }
 };
+// A cut edge is a stub. Fix the outer stub order for an entire type group.
+// Contract the outer singleton paths into the inner matching, then cache the
+// weighted compatibility of the resulting matching on the remaining terminals.
 struct StubMap {
     std::array<int,16> first{},second{};
     StubMap() {first.fill(-1); second.fill(-1);}
     void put(int v,int i) {if(first[v]<0) first[v]=i;else second[v]=i;}
 };
-struct Matching {
-    U packed=0;
-    std::array<unsigned char,32> next{};
-    T count=0;
-};
-static void build_matchings(const Groups& gs,const Group& g,const StubMap& m,int k,
-                            std::vector<Matching>& out) {
-    out.clear();
-    for(std::size_t i=g.first;i<g.last;++i) {
-        const auto& rec=gs.records[i];
-        Matching a; a.count=rec.count;
+static bool packed_cycle(U a,U b,int n) {
+    if(n>2) {
+        constexpr U ones=0x1111111111111111ULL, high=0x8888888888888888ULL;
+        U x=(a^b)|~mask(4*n);
+        if((x-ones)&~x&high) return false;
+    }
+    int v=0;
+    for(int j=2;j<=n;j+=2) {
+        v=(a>>(4*v))&15U;v=(b>>(4*v))&15U;
+        if(!v) return j==n;
+    }
+    return false;
+}
+struct CacheEntry { U key=0,value=0; };
+struct Compatibility {
+    int k=0,m=0;
+    U terminals=0,whole=0,weight=0;
+    StubMap outer;
+    std::array<int,32> partner{},terminal_id{};
+    std::array<int,16> ids{};
+    std::vector<std::pair<U,T>> records;
+    std::vector<CacheEntry> cache;
+    std::size_t used=0;
+    Compatibility(const Groups& gs,const Group& g) {
         T t=g.type;
         for(int v=0;t;++v,t>>=2) {
             int d=t&3U;
             if(!d) continue;
-            int x=m.first[v], y=d==2?m.second[v]:m.first[(rec.pairing>>(4*v))&15U];
-            a.next[x]=static_cast<unsigned char>(y);
-            a.next[y]=static_cast<unsigned char>(x);
+            outer.put(v,k);
+            if(d==2) {
+                partner[k]=k+1;partner[k+1]=k;outer.put(v,k+1);k+=2;
+            } else {
+                terminals|=bit(k);partner[k]=-1;terminal_id[k]=m;ids[v]=m;++m;++k;
+            }
         }
-        if(k<=16) for(int j=0;j<k;++j) a.packed|=U(a.next[j])<<(4*j);
-        out.push_back(a);
-    }
-}
-static bool single_cycle(const Matching& a,const Matching& b,int k) {
-    int v=0;
-    if(k<=16) {
-        if(k>2) {
-            constexpr U ones=0x1111111111111111ULL, high=0x8888888888888888ULL;
-            U x=(a.packed^b.packed)|~mask(4*k);
-            if((x-ones)&~x&high) return false;
-        }
-        for(int j=2;j<=k;j+=2) {
-            v=(a.packed>>(4*v))&15U; v=(b.packed>>(4*v))&15U;
-            if(!v) return j==k;
-        }
-    } else {
-        for(int j=2;j<=k;j+=2) {
-            v=b.next[a.next[v]];
-            if(!v) return j==k;
+        whole=mask(k);
+        records.reserve(g.last-g.first);
+        for(std::size_t i=g.first;i<g.last;++i) {
+            const auto& rec=gs.records[i]; U p=0;T t=g.type;
+            for(int v=0;t;++v,t>>=2) if((t&3U)==1) {
+                p|=U(ids[(rec.pairing>>(4*v))&15U])<<(4*ids[v]);
+            }
+            records.emplace_back(p,rec.count);weight=add(weight,rec.count);
         }
     }
-    return false;
-}
+    std::size_t slot(U key) const {
+        auto i=mix(key)&(cache.size()-1);
+        while(cache[i].key && cache[i].key!=key) i=(i+1)&(cache.size()-1);
+        return i;
+    }
+    U evaluate(U key) const {
+        U sum=0;
+        for(auto [p,c]:records) if(packed_cycle(p,key,m)) sum=add(sum,c);
+        return sum;
+    }
+    U lookup(U key) {
+        if(m==2) return weight;
+        if(records.size()==1) return packed_cycle(records[0].first,key,m)?weight:0;
+        if(cache.empty()) cache.resize(32);
+        auto i=slot(key);
+        if(cache[i].key) return cache[i].value;
+        if(used*4>=cache.size()*3) {
+            auto old=std::move(cache);cache.resize(old.size()*2);
+            for(auto e:old) if(e.key) cache[slot(e.key)]=e;
+            i=slot(key);
+        }
+        U val=evaluate(key);
+        cache[i]={key,val};++used;
+        return val;
+    }
+    U contract(const std::array<unsigned char,32>& next) {
+        if(m==0) {
+            int v=0;
+            for(int j=2;j<=k;j+=2) {
+                v=partner[next[v]];
+                if(!v) return j==k?weight:0;
+            }
+            return 0;
+        }
+        U remaining=whole, ends=terminals, key=0;
+        while(ends) {
+            int start=pop(ends),v=start;
+            for(;;) {
+                int j=next[v];remaining&=~(bit(v)|bit(j));
+                if(partner[j]<0) {
+                    ends&=~bit(j);
+                    key|=U(terminal_id[j])<<(4*terminal_id[start]);
+                    key|=U(terminal_id[start])<<(4*terminal_id[j]);
+                    break;
+                }
+                v=partner[j];
+            }
+        }
+        // Unvisited stubs would constitute a separate alternating cycle.
+        if(remaining) return 0;
+        return lookup(key);
+    }
+};
 static int multiplicity(const Group& a,const Group& b,bool equal) {
     using Pair=std::pair<T,T>;
     std::array<Pair,4> p={Pair{a.type,b.type},Pair{a.mirror,b.mirror},
                           Pair{b.type,a.type},Pair{b.mirror,a.mirror}};
     int n=equal?4:2;
+    auto as=a.last-a.first,bs=b.last-b.first;
+    if(equal && as<bs) return 0;
     int distinct=0;
     for(int i=0;i<n;++i) {
-        if(p[i]<p[0]) return 0;
+        if((i<2 || as==bs) && p[i]<p[0]) return 0;
         bool seen=false;
         for(int j=0;j<i;++j) if(p[i]==p[j]) seen=true;
         if(!seen) ++distinct;
@@ -327,26 +387,43 @@ static U join_group(const Groups& left,const Groups& right,const Group& a,const 
     if(a.mirror<a.type) return 0;
     const auto& p=cut.patterns[0][cut.code(a.type,0)];
     const auto& q=cut.patterns[1][cut.code(a.type,1)];
+    if(p.empty() || q.empty()) return 0;
     U total=0;
-    std::vector<Matching> x,y;
+    Compatibility comp(left,a);
     for(const auto& c:p) for(const auto& d:q) {
         T t=c.right|d.right;
-        if(equal && t<a.type) continue;
         const auto* b=right.find(t);
         if(!b) continue;
         int mult=multiplicity(a,*b,equal);
         if(!mult) continue;
         U edges=c.edges|d.edges;
-        int k=std::popcount(edges);
-        if(!k || k%2) continue;
-        StubMap lm,rm;
-        for(int i=0;edges;++i) {
-            const auto& e=cut.edges[pop(edges)];lm.put(e.a,i);rm.put(e.b,i);
+        if(!edges) continue;
+        StubMap inner;
+        auto pos=comp.outer.first;
+        while(edges) {
+            const auto& e=cut.edges[pop(edges)];
+            inner.put(e.b,pos[e.a]++);
         }
-        build_matchings(left,a,lm,k,x);build_matchings(right,*b,rm,k,y);
         U subtotal=0;
-        for(const auto& m:x) for(const auto& n:y) {
-            if(single_cycle(m,n,k)) subtotal=add(subtotal,U(m.count)*n.count);
+        T active=(t|(t>>1))&0x55555555U;
+        for(std::size_t i=b->first;i<b->last;++i) {
+            const auto& rec=right.records[i];
+            std::array<unsigned char,32> next;
+            T bits=active;
+            while(bits) {
+                int v=std::countr_zero(bits)/2;bits&=bits-1;
+                int d=(t>>(2*v))&3U;
+                int x=inner.first[v],y;
+                if(d==2) y=inner.second[v];
+                else {
+                    int u=(rec.pairing>>(4*v))&15U;
+                    if(u<v) continue;
+                    y=inner.first[u];
+                }
+                next[x]=static_cast<unsigned char>(y);next[y]=static_cast<unsigned char>(x);
+            }
+            U val=comp.contract(next);
+            subtotal=add(subtotal,mul(val,rec.count));
         }
         total=add(total,mul(subtotal,mult));
     }
@@ -371,6 +448,7 @@ static U identity_count(int h,int w,unsigned threads) {
             for(;;) {
                 auto i=next.fetch_add(1);
                 if(i>=left.groups.size()) break;
+                if(i && i%32768==0) std::cerr<<"join_groups_dispatched="<<i<<'/'<<left.groups.size()<<'\n';
                 sums[j]=add(sums[j],join_group(left,right,left.groups[i],cut,l==r));
             }
         } catch(...) {errors[j]=std::current_exception();}
