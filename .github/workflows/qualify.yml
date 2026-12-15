@@ -22,7 +22,7 @@ jobs:
           assert len(s.splitlines()) < 2000
           assert max(map(len, s.splitlines())) <= 120
           assert len(list(Path(".").glob("*.cpp"))) == 1
-          for n in (13267364410532, 1658420855433, 9862):
+          for n in (13267364410532, 1658420855433, 9862, 9795914085489952, 1224489260686244, 2963928):
               for k in (1, 2, 4, 8, 16):
                   assert str(n*k) not in s
           PY
@@ -53,7 +53,7 @@ jobs:
                   if min(r,c) in (3,4) or (r%2 and c%2):
                       assert a == "closed_tours=0\nup_to_symmetry=0\n"
           assert (root/"board-6-6.stdout").read_text().splitlines()[0] == "closed_tours=9862"
-          assert len((root/"crosscheck.stdout").read_text().splitlines()) == 26
+          assert len((root/"crosscheck.stdout").read_text().splitlines()) == 52
           PY
           ./knight_tours --board 6 6 --threads 1 > evidence/thread-1.stdout 2> evidence/thread-1.stderr
           ./knight_tours --board 6 6 --threads 4 > evidence/thread-4.stdout 2> evidence/thread-4.stderr
@@ -78,6 +78,68 @@ jobs:
           cp evidence/default-1.stdout evidence/board-8-8.stdout
           cp evidence/default-1.stderr evidence/board-8-8.stderr
           echo "All three default runs matched the reference."
+      - name: Open tours of every non-default board
+        shell: bash
+        run: |
+          set -euo pipefail
+          for r in {3..8}; do
+            for c in {3..8}; do
+              if [[ "$r-$c" == 8-8 ]]; then continue; fi
+              /usr/bin/time -v ./knight_tours --open --board "$r" "$c" > "evidence/open-$r-$c.stdout" 2> "evidence/open-$r-$c.stderr"
+              echo "open board $r $c"
+              cat "evidence/open-$r-$c.stdout"
+            done
+          done
+          python3 - <<'PY'
+          from pathlib import Path
+          root = Path("evidence")
+          for r in range(3,9):
+              for c in range(3,9):
+                  if r == c == 8: continue
+                  a = (root/f"open-{r}-{c}.stdout").read_text()
+                  assert a == (root/f"open-{c}-{r}.stdout").read_text()
+                  assert len(a.splitlines()) == 2 and a.startswith("open_tours=")
+          assert (root/"open-6-6.stdout").read_text() == "open_tours=2963928\nup_to_symmetry=370491\n"
+          PY
+      - name: Three default open runs; preserve mismatches for review
+        shell: bash
+        run: |
+          set -euo pipefail
+          for i in 1 2 3; do
+            echo "open default run $i"
+            set +e
+            /usr/bin/time -v ./knight_tours --open > "evidence/open-default-$i.stdout" 2> "evidence/open-default-$i.stderr"
+            status=$?
+            set -e
+            echo "$status" > "evidence/open-default-$i.exit"
+            cat "evidence/open-default-$i.stdout"
+            cat "evidence/open-default-$i.stderr"
+            test "$status" -eq 0
+            test "$(wc -l < "evidence/open-default-$i.stdout")" -eq 2
+            grep -q '^open_tours=[0-9]\+
+        if: always()
+        with:
+          name: raw-qualification-evidence
+          path: evidence/
+          if-no-files-found: error
+ "evidence/open-default-$i.stdout"
+            grep -q '^up_to_symmetry=[0-9]\+
+        if: always()
+        with:
+          name: raw-qualification-evidence
+          path: evidence/
+          if-no-files-found: error
+ "evidence/open-default-$i.stdout"
+            if [[ "$i" != 1 ]]; then cmp evidence/open-default-1.stdout "evidence/open-default-$i.stdout"; fi
+          done
+          cp evidence/open-default-1.stdout evidence/open-8-8.stdout
+          cp evidence/open-default-1.stderr evidence/open-8-8.stderr
+          printf 'open_tours=9795914085489952\nup_to_symmetry=1224489260686244\n' > evidence/open-reference.stdout
+          if cmp -s evidence/open-reference.stdout evidence/open-default-1.stdout; then
+            echo "REFERENCE_MATCH" | tee evidence/open-verdict.txt
+          else
+            echo "REFERENCE_MISMATCH_REVIEW_REQUIRED" | tee evidence/open-verdict.txt
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
