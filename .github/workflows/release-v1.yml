@@ -1,0 +1,39 @@
+name: Publish KnightTours v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-v1
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TARGET: a88a13ac92ec9366ad43ad34e2c229929ee2bd1c
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: a88a13ac92ec9366ad43ad34e2c229929ee2bd1c
+          fetch-depth: 0
+      - name: Publish frozen release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          if git ls-remote --exit-code origin refs/tags/v1.0.0 >/dev/null; then
+            git fetch origin tag v1.0.0
+            test "$(git rev-list -n 1 v1.0.0)" = "$TARGET"
+          fi
+          if ! gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release create v1.0.0 --target "$TARGET" --title "KnightTours v1.0.0 — Exact Enumeration Engine" --notes-file RELEASE.md
+          fi
+          git fetch origin tag v1.0.0
+          test "$(git rev-list -n 1 v1.0.0)" = "$TARGET"
+          gh release view v1.0.0 --json url,isDraft,isPrerelease,tagName
+          test "$(gh release view v1.0.0 --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
