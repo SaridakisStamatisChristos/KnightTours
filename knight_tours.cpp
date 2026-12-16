@@ -178,6 +178,91 @@ struct Half {
         return table.finish();
     }
 };
+// Enumerate path covers with exactly f genuine endpoints in this half.
+// A two-endpoint cover is encoded after joining its free ends artificially.
+// A one-endpoint cover uses a self-pair at its unmatched crossing terminal.
+struct OpenHalf {
+    int n,w,f;
+    std::array<U,32> lower{};
+    std::array<int,32> need{};
+    Paths paths;
+    RecordTable table;
+    U covers=0;
+    OpenHalf(int h,int width,int other,int endpoints):n(h*width),w(width),f(endpoints) {
+        for(int v=0;v<n;++v) {
+            for(int u=0;u<v;++u) if(knight(v,u,w)) lower[v]|=bit(u);
+            int cross=0;
+            for(int u=0;u<other*w;++u) {
+                if((v/w+u/w+1)*std::abs(v%w-u%w)==2) ++cross;
+            }
+            need[v]=std::max(0,2-cross);
+        }
+    }
+    void emit(T t,U free) {
+        if(!t) return;
+        U p=0;
+        std::array<int,2> ends{};int m=0;
+        T scan=t;
+        for(int v=0;scan;++v,scan>>=2) {
+            int d=scan&3U;
+            if(!d) continue;
+            int u=paths.mate[v];
+            if(d==1 && (free&bit(u))) {
+                ends[m++]=v;u=v;
+            }
+            if(u>=2*w) throw std::logic_error("unrepresented endpoint");
+            p|=U(u)<<(4*v);
+        }
+        // If a path has both free endpoints, it is disconnected from the other half.
+        if(m!=f) return;
+        if(f==2) {
+            int a=ends[0],b=ends[1];
+            p&=~((U{15}<<(4*a))|(U{15}<<(4*b)));
+            p|=(U(b)<<(4*a))|(U(a)<<(4*b));
+        }
+        table.insert(t,p);++covers;
+    }
+    void finish_vertex(int v,T t,U free,int left) {
+        int d=paths.degree[v];
+        if(d>=need[v]) {
+            T q=t;if(v<2*w) q|=T(2-d)<<(2*v);
+            visit(v-1,q,free,left);
+        }
+        if(left && d<2 && d+1>=need[v]) {
+            // No isolated free-free component; one genuine endpoint per vertex.
+            if(d==0 && v>=2*w) return;
+            T q=t;if(v<2*w) q|=T(1-d)<<(2*v);
+            visit(v-1,q,free|bit(v),left-1);
+        }
+    }
+    void visit(int v,T t,U free,int left) {
+        if(v<0) {if(!left) emit(t,free);return;}
+        if(left>v+1) return;
+        int d=paths.degree[v];
+        if(d+std::popcount(lower[v])+ (left!=0)<need[v]) return;
+        finish_vertex(v,t,free,left);
+        if(d==2) return;
+        U m=lower[v];
+        while(m) {
+            int a=pop(m);Paths::Undo u;
+            if(!paths.push(v,a,u)) continue;
+            finish_vertex(v,t,free,left);
+            if(d==0) {
+                U k=m;
+                while(k) {
+                    int b=pop(k);Paths::Undo z;
+                    if(paths.push(v,b,z)) {finish_vertex(v,t,free,left);paths.undo(z);}
+                }
+            }
+            paths.undo(u);
+        }
+    }
+    std::vector<Record> run() {
+        visit(n-1,0,0,f);
+        std::cerr<<"open_half endpoints="<<f<<" covers="<<covers<<" signatures="<<table.used<<'\n';
+        return table.finish();
+    }
+};
 struct Group { T type, mirror; std::size_t first,last; };
 static T mirrored(T t,int w) {
     T out=0;
@@ -292,7 +377,7 @@ struct Compatibility {
     std::vector<std::pair<U,T>> records;
     std::vector<CacheEntry> cache;
     std::size_t used=0;
-    Compatibility(const Groups& gs,const Group& g) {
+    Compatibility(const Groups& gs,const Group& g,bool extra=false) {
         T t=g.type;
         for(int v=0;t;++v,t>>=2) {
             int d=t&3U;
@@ -304,12 +389,16 @@ struct Compatibility {
                 terminals|=bit(k);partner[k]=-1;terminal_id[k]=m;ids[v]=m;++m;++k;
             }
         }
+        if(extra) {terminals|=bit(k);partner[k]=-1;terminal_id[k]=m;++m;++k;}
         whole=mask(k);
         records.reserve(g.last-g.first);
         for(std::size_t i=g.first;i<g.last;++i) {
             const auto& rec=gs.records[i]; U p=0;T t=g.type;
             for(int v=0;t;++v,t>>=2) if((t&3U)==1) {
-                p|=U(ids[(rec.pairing>>(4*v))&15U])<<(4*ids[v]);
+                int u=(rec.pairing>>(4*v))&15U;
+                if(extra && u==v) {
+                    p|=U(m-1)<<(4*ids[v]);p|=U(ids[v])<<(4*(m-1));
+                } else p|=U(ids[u])<<(4*ids[v]);
             }
             records.emplace_back(p,rec.count);weight=add(weight,rec.count);
         }
@@ -383,13 +472,13 @@ static int multiplicity(const Group& a,const Group& b,bool equal) {
     }
     return distinct;
 }
-static U join_group(const Groups& left,const Groups& right,const Group& a,const Cut& cut,bool equal) {
+static U join_group(const Groups& left,const Groups& right,const Group& a,const Cut& cut,bool equal,bool extra=false) {
     if(a.mirror<a.type) return 0;
     const auto& p=cut.patterns[0][cut.code(a.type,0)];
     const auto& q=cut.patterns[1][cut.code(a.type,1)];
     if(p.empty() || q.empty()) return 0;
     U total=0;
-    Compatibility comp(left,a);
+    Compatibility comp(left,a,extra);
     for(const auto& c:p) for(const auto& d:q) {
         T t=c.right|d.right;
         const auto* b=right.find(t);
@@ -418,7 +507,7 @@ static U join_group(const Groups& left,const Groups& right,const Group& a,const 
                 else {
                     int u=(rec.pairing>>(4*v))&15U;
                     if(u<v) continue;
-                    y=inner.first[u];
+                    y=extra && u==v?comp.k-1:inner.first[u];
                 }
                 next[x]=static_cast<unsigned char>(y);next[y]=static_cast<unsigned char>(x);
             }
@@ -428,6 +517,29 @@ static U join_group(const Groups& left,const Groups& right,const Group& a,const 
         total=add(total,mul(subtotal,mult));
     }
     return total;
+}
+static U join_all(const Groups& left,const Groups& right,const Cut& cut,bool equal,bool extra,
+                  unsigned threads) {
+    auto t=Clock::now();
+    std::atomic<std::size_t> next{0};
+    std::vector<U> sums(threads);
+    std::vector<std::exception_ptr> errors(threads);
+    std::vector<std::jthread> workers;
+    for(unsigned j=0;j<threads;++j) workers.emplace_back([&,j] {
+        try {
+            for(;;) {
+                auto i=next.fetch_add(1);
+                if(i>=left.groups.size()) break;
+                if(i && i%32768==0) std::cerr<<"join_groups_dispatched="<<i<<'/'<<left.groups.size()<<'\n';
+                sums[j]=add(sums[j],join_group(left,right,left.groups[i],cut,equal,extra));
+            }
+        } catch(...) {errors[j]=std::current_exception();}
+    });
+    workers.clear();
+    U sum=0;
+    for(unsigned j=0;j<threads;++j) {if(errors[j]) std::rethrow_exception(errors[j]);sum=add(sum,sums[j]);}
+    stage("join",t);
+    return sum;
 }
 static U identity_count(int h,int w,unsigned threads) {
     auto t=Clock::now();
@@ -439,24 +551,35 @@ static U identity_count(int h,int w,unsigned threads) {
     stage("half_right",t); t=Clock::now();
     Cut cut(w,l,r);
     stage("crossing_patterns",t);t=Clock::now();
-    std::atomic<std::size_t> next{0};
-    std::vector<U> sums(threads);
-    std::vector<std::exception_ptr> errors(threads);
-    std::vector<std::jthread> workers;
-    for(unsigned j=0;j<threads;++j) workers.emplace_back([&,j] {
-        try {
-            for(;;) {
-                auto i=next.fetch_add(1);
-                if(i>=left.groups.size()) break;
-                if(i && i%32768==0) std::cerr<<"join_groups_dispatched="<<i<<'/'<<left.groups.size()<<'\n';
-                sums[j]=add(sums[j],join_group(left,right,left.groups[i],cut,l==r));
-            }
-        } catch(...) {errors[j]=std::current_exception();}
-    });
-    workers.clear();
-    U sum=0;
-    for(unsigned j=0;j<threads;++j) {if(errors[j]) std::rethrow_exception(errors[j]);sum=add(sum,sums[j]);}
-    stage("join",t);
+    return join_all(left,right,cut,l==r,false,threads);
+}
+// Count all undirected Hamiltonian paths. Remove the closable ones later.
+static U all_paths(int h,int w,unsigned threads) {
+    int l=h/2,r=h-l;Cut cut(w,l,r);U sum=0;
+    // Two free ends on the right, and (if necessary) the opposite placement.
+    {
+        auto t=Clock::now();Groups a(Half(l,w,r).run(),w);
+        stage("open_half_0",t);t=Clock::now();Groups b(OpenHalf(r,w,l,2).run(),w);
+        stage("open_half_2",t);
+        U part=join_all(a,b,cut,false,false,threads);
+        sum=add(sum,l==r?mul(part,2):part);
+        std::cerr<<"open_ends_0_2="<<part<<'\n';
+    }
+    if(l!=r) {
+        auto t=Clock::now();Groups a(OpenHalf(l,w,r,2).run(),w);
+        stage("open_half_2",t);t=Clock::now();Groups b(Half(r,w,l).run(),w);
+        stage("open_half_0",t);
+        U part=join_all(a,b,cut,false,false,threads);sum=add(sum,part);
+        std::cerr<<"open_ends_2_0="<<part<<'\n';
+    }
+    {
+        auto t=Clock::now();Groups a(OpenHalf(l,w,r,1).run(),w);
+        stage("open_half_1_left",t);t=Clock::now();
+        Groups owned(l==r?std::vector<Record>{}:OpenHalf(r,w,l,1).run(),w);
+        const Groups& b=l==r?a:owned;stage("open_half_1_right",t);
+        U part=join_all(a,b,cut,l==r,true,threads);sum=add(sum,part);
+        std::cerr<<"open_ends_1_1="<<part<<'\n';
+    }
     return sum;
 }
 using Perm=std::array<int,64>;
@@ -529,6 +652,42 @@ struct OrbitCounter {
     }
     U run() {visit(0);return result;}
 };
+// A nonidentity automorphism of a spanning path must reverse it. Enumerate
+// all possible centers, then one representative from every remaining vertex pair.
+struct FixedOpen {
+    int n,w;const Perm& p;
+    std::array<U,64> adj{};
+    U result=0;
+    FixedOpen(int h,int width,const Perm& perm):n(h*width),w(width),p(perm) {
+        for(int v=0;v<n;++v) for(int u=0;u<n;++u) if(knight(v,u,w)) adj[v]|=bit(u);
+    }
+    void walk(int v,U remaining) {
+        if(!remaining) {if(!(adj[v]&bit(p[v]))) result=add(result,1);return;}
+        U m=adj[v]&remaining;
+        while(m) {
+            int u=pop(m);walk(u,remaining&~(bit(u)|bit(p[u])));
+        }
+    }
+    U run() {
+        int fixed=0,center=-1;
+        for(int v=0;v<n;++v) {
+            if(p[p[v]]!=v) return 0;
+            if(p[v]==v) {++fixed;center=v;}
+        }
+        if(fixed!=n%2) return 0;
+        if(fixed) {
+            U m=adj[center];
+            while(m) {
+                int v=pop(m);if(v<p[v]) walk(v,mask(n)&~(bit(center)|bit(v)|bit(p[v])));
+            }
+        } else {
+            for(int v=0;v<n;++v) if(v<p[v] && (adj[v]&bit(p[v]))) {
+                walk(v,mask(n)&~(bit(v)|bit(p[v])));
+            }
+        }
+        return result;
+    }
+};
 struct Answer { U total, classes; bool operator==(const Answer&) const=default; };
 static Answer count(int h,int w,unsigned threads) {
     if(h<w) std::swap(h,w);
@@ -545,6 +704,23 @@ static Answer count(int h,int w,unsigned threads) {
     if(sum%p.size()) throw std::logic_error("nonintegral Burnside sum");
     stage("board_total",t);
     return {total,sum/p.size()};
+}
+static Answer count_open(int h,int w,unsigned threads) {
+    if(h<w) std::swap(h,w);
+    auto t=Clock::now();
+    U paths=all_paths(h,w,threads);
+    U closable=mul(identity_count(h,w,threads),h*w);
+    if(paths<closable) throw std::logic_error("path subtraction");
+    U total=paths-closable,sum=total;
+    std::cerr<<"all_paths="<<paths<<" closable_paths="<<closable<<'\n';
+    std::cerr<<"open_fixed[0]="<<total<<'\n';
+    auto p=symmetries(h,w);
+    for(std::size_t i=1;i<p.size();++i) {
+        auto start=Clock::now();U v=FixedOpen(h,w,p[i]).run();sum=add(sum,v);
+        std::cerr<<"open_fixed["<<i<<"]="<<v<<'\n';stage("open_fixed_symmetry",start);
+    }
+    if(sum%p.size()) throw std::logic_error("nonintegral open Burnside sum");
+    stage("open_board_total",t);return {total,sum/p.size()};
 }
 // Independent oracle: walk individual Hamiltonian paths from a fixed corner.
 // This does not use half signatures, edge orbits, or the primary graph builder.
@@ -605,6 +781,57 @@ struct Oracle {
             path[depth]=u;walk(u,rest,depth+1);
         }
     }
+    bool canonical_open() const {
+        for(int k=1;k<(h==w?8:4);++k) {
+            bool reverse=transform(path[0],k)>transform(path[n-1],k);
+            for(int j=0;j<n;++j) {
+                int a=transform(path[reverse?n-1-j:j],k);
+                if(a<path[j]) return false;
+                if(a>path[j]) break;
+            }
+        }
+        return true;
+    }
+    void walk_open(int v,U remaining,int depth,int forced) {
+        if(!remaining) {
+            if(v>path[0] && !(adj[v]&(U{1}<<path[0]))) {
+                ++answer.total;if(canonical_open()) ++answer.classes;
+            }
+            return;
+        }
+        U candidates=adj[v]&remaining;
+        if(forced>=0 && remaining!=(U{1}<<forced)) candidates&=~(U{1}<<forced);
+        while(candidates) {
+            int u=std::countr_zero(candidates);candidates&=candidates-1;
+            U rest=remaining&~(U{1}<<u), scan=adj[v]&rest;
+            bool ok=true;int endpoint=forced;
+            while(scan) {
+                int z=std::countr_zero(scan);scan&=scan-1;
+                int d=std::popcount(adj[z]&remaining);
+                if(!d || (d==1 && endpoint>=0 && endpoint!=z)) {ok=false;break;}
+                if(d==1) endpoint=z;
+            }
+            if(!ok || (endpoint>=0 && endpoint<=path[0])) continue;
+            if(rest && !(adj[u]&rest)) continue;
+            path[depth]=u;walk_open(u,rest,depth+1,endpoint);
+        }
+    }
+    Answer run_open() {
+        answer={0,0};
+        for(int start=0;start<n-1;++start) {
+            U rest=((U{1}<<n)-1)&~(U{1}<<start),scan=rest;
+            int endpoint=-1;bool ok=true;
+            while(scan) {
+                int v=std::countr_zero(scan);scan&=scan-1;
+                int d=std::popcount(adj[v]&(rest|(U{1}<<start)));
+                if(!d || (d==1 && endpoint>=0)) {ok=false;break;}
+                if(d==1) endpoint=v;
+            }
+            if(!ok || (endpoint>=0 && endpoint<=start)) continue;
+            path[0]=start;walk_open(start,rest,1,endpoint);
+        }
+        return answer;
+    }
     Answer run() {
         if(std::popcount(adj[0])!=2) throw std::logic_error("corner degree");
         U m=adj[0];int first=std::countr_zero(m);m&=m-1;last=std::countr_zero(m);
@@ -618,12 +845,12 @@ struct Oracle {
         walk(first,remaining,2);return answer;
     }
 };
-static void print(Answer a) {
-    std::cout<<"closed_tours="<<a.total<<"\nup_to_symmetry="<<a.classes<<'\n';
+static void print(Answer a,bool open) {
+    std::cout<<(open?"open_tours=":"closed_tours=")<<a.total<<"\nup_to_symmetry="<<a.classes<<'\n';
 }
 int main(int argc,char** argv) {
     try {
-        int h=8,w=8;bool cross=false;
+        int h=8,w=8;bool cross=false,open=false;
         unsigned threads=std::max(1U,std::min(16U,std::thread::hardware_concurrency()));
         for(int i=1;i<argc;++i) {
             std::string arg=argv[i];
@@ -632,7 +859,8 @@ int main(int argc,char** argv) {
                 int t=std::stoi(argv[++i]);if(t<1||t>64) throw std::invalid_argument("threads 1..64");
                 threads=static_cast<unsigned>(t);
             } else if(arg=="--crosscheck") cross=true;
-            else throw std::invalid_argument("usage: knight_tours [--board R C] [--threads N] [--crosscheck]");
+            else if(arg=="--open") open=true;
+            else throw std::invalid_argument("usage: knight_tours [--board R C] [--threads N] [--crosscheck] [--open]");
         }
         if(h<3||h>8||w<3||w>8) throw std::invalid_argument("board dimensions 3..8");
         if(cross) {
@@ -641,9 +869,13 @@ int main(int argc,char** argv) {
                 std::cout<<r<<'x'<<c<<" primary="<<a.total<<','<<a.classes<<" oracle="<<b.total<<','<<b.classes
                          <<(a==b?" OK":" MISMATCH")<<std::endl;
                 if(!(a==b)) return 1;
+                auto x=count_open(r,c,threads);t=Clock::now();auto y=Oracle(r,c).run_open();stage("open_oracle",t);
+                std::cout<<r<<'x'<<c<<" open primary="<<x.total<<','<<x.classes<<" oracle="<<y.total<<','<<y.classes
+                         <<(x==y?" OK":" MISMATCH")<<std::endl;
+                if(!(x==y)) return 1;
             }
             return 0;
         }
-        print(count(h,w,threads));return 0;
+        print(open?count_open(h,w,threads):count(h,w,threads),open);return 0;
     } catch(const std::exception& e) {std::cerr<<"error: "<<e.what()<<'\n';return 1;}
 }

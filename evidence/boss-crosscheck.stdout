@@ -1,0 +1,52 @@
+3x3 primary=0,0 oracle=0,0 OK
+3x3 open primary=0,0 oracle=0,0 OK
+3x4 primary=0,0 oracle=0,0 OK
+3x4 open primary=8,3 oracle=8,3 OK
+3x5 primary=0,0 oracle=0,0 OK
+3x5 open primary=0,0 oracle=0,0 OK
+3x6 primary=0,0 oracle=0,0 OK
+3x6 open primary=0,0 oracle=0,0 OK
+3x7 primary=0,0 oracle=0,0 OK
+3x7 open primary=52,14 oracle=52,14 OK
+3x8 primary=0,0 oracle=0,0 OK
+3x8 open primary=396,104 oracle=396,104 OK
+4x3 primary=0,0 oracle=0,0 OK
+4x3 open primary=8,3 oracle=8,3 OK
+4x4 primary=0,0 oracle=0,0 OK
+4x4 open primary=0,0 oracle=0,0 OK
+4x5 primary=0,0 oracle=0,0 OK
+4x5 open primary=82,22 oracle=82,22 OK
+4x6 primary=0,0 oracle=0,0 OK
+4x6 open primary=744,186 oracle=744,186 OK
+4x7 primary=0,0 oracle=0,0 OK
+4x7 open primary=6378,1603 oracle=6378,1603 OK
+4x8 primary=0,0 oracle=0,0 OK
+4x8 open primary=31088,7772 oracle=31088,7772 OK
+5x3 primary=0,0 oracle=0,0 OK
+5x3 open primary=0,0 oracle=0,0 OK
+5x4 primary=0,0 oracle=0,0 OK
+5x4 open primary=82,22 oracle=82,22 OK
+5x5 primary=0,0 oracle=0,0 OK
+5x5 open primary=864,112 oracle=864,112 OK
+5x6 primary=8,3 oracle=8,3 OK
+5x6 open primary=18544,4636 oracle=18544,4636 OK
+5x7 primary=0,0 oracle=0,0 OK
+5x7 open primary=622868,155861 oracle=622868,155861 OK
+6x3 primary=0,0 oracle=0,0 OK
+6x3 open primary=0,0 oracle=0,0 OK
+6x4 primary=0,0 oracle=0,0 OK
+6x4 open primary=744,186 oracle=744,186 OK
+6x5 primary=8,3 oracle=8,3 OK
+6x5 open primary=18544,4636 oracle=18544,4636 OK
+6x6 primary=9862,1245 oracle=9862,1245 OK
+6x6 open primary=2963928,370491 oracle=2963928,370491 OK
+7x3 primary=0,0 oracle=0,0 OK
+7x3 open primary=52,14 oracle=52,14 OK
+7x4 primary=0,0 oracle=0,0 OK
+7x4 open primary=6378,1603 oracle=6378,1603 OK
+7x5 primary=0,0 oracle=0,0 OK
+7x5 open primary=622868,155861 oracle=622868,155861 OK
+8x3 primary=0,0 oracle=0,0 OK
+8x3 open primary=396,104 oracle=396,104 OK
+8x4 primary=0,0 oracle=0,0 OK
+8x4 open primary=31088,7772 oracle=31088,7772 OK
