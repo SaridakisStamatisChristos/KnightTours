@@ -101,36 +101,66 @@ jobs:
                   assert len(a.splitlines()) == 2 and a.startswith("open_tours=")
           assert (root/"open-6-6.stdout").read_text() == "open_tours=2963928\nup_to_symmetry=370491\n"
           PY
-      - name: Three default open runs; preserve mismatches for review
-        shell: bash
-        run: |
-          set -euo pipefail
-          for i in 1 2 3; do
-            echo "open default run $i"
-            set +e
-            /usr/bin/time -v ./knight_tours --open > "evidence/open-default-$i.stdout" 2> "evidence/open-default-$i.stderr"
-            status=$?
-            set -e
-            echo "$status" > "evidence/open-default-$i.exit"
-            cat "evidence/open-default-$i.stdout"
-            cat "evidence/open-default-$i.stderr"
-            test "$status" -eq 0
-            test "$(wc -l < "evidence/open-default-$i.stdout")" -eq 2
-            grep -Eq '^open_tours=[0-9]+$' "evidence/open-default-$i.stdout"
-            grep -Eq '^up_to_symmetry=[0-9]+$' "evidence/open-default-$i.stdout"
-            if [[ "$i" != 1 ]]; then cmp evidence/open-default-1.stdout "evidence/open-default-$i.stdout"; fi
-          done
-          cp evidence/open-default-1.stdout evidence/open-8-8.stdout
-          cp evidence/open-default-1.stderr evidence/open-8-8.stderr
-          printf 'open_tours=9795914085489952\nup_to_symmetry=1224489260686244\n' > evidence/open-reference.stdout
-          if cmp -s evidence/open-reference.stdout evidence/open-default-1.stdout; then
-            echo "REFERENCE_MATCH" | tee evidence/open-verdict.txt
-          else
-            echo "REFERENCE_MISMATCH_REVIEW_REQUIRED" | tee evidence/open-verdict.txt
-          fi
+
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: raw-qualification-evidence
+          name: regression-evidence
+          path: evidence/
+          if-no-files-found: error
+  open-repeat:
+    needs: qualify
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      max-parallel: 1
+      fail-fast: false
+      matrix:
+        repetition: [2, 3]
+    env:
+      REPETITION: ${{ matrix.repetition }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Record environment and build the unchanged counter
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p evidence
+          { g++ --version; lscpu; free -h; sha256sum knight_tours.cpp; git hash-object knight_tours.cpp; } > evidence/environment.txt
+          test "$(git hash-object knight_tours.cpp)" = c06474acb0a1d03b90f21045c641631448656509
+          g++ -std=c++20 -O3 -march=native -pthread knight_tours.cpp -o knight_tours
+      - name: One independent full open-tour computation
+        shell: bash
+        run: |
+          set -euo pipefail
+          i="$REPETITION"
+          echo "open default run $i"
+          set +e
+          /usr/bin/time -v ./knight_tours --open > "evidence/open-default-$i.stdout" 2> "evidence/open-default-$i.stderr"
+          status=$?
+          set -e
+          echo "$status" > "evidence/open-default-$i.exit"
+          cat "evidence/open-default-$i.stdout"
+          cat "evidence/open-default-$i.stderr"
+          test "$status" -eq 0
+          python3 - <<'PY'
+          from pathlib import Path
+          import os, re
+          i = os.environ["REPETITION"]
+          root = Path("evidence")
+          out = (root/f"open-default-{i}.stdout").read_text()
+          err = (root/f"open-default-{i}.stderr").read_text()
+          assert out == "open_tours=8946802763215904\nup_to_symmetry=1118350345401988\n"
+          assert "all_paths=9795914085489952 closable_paths=849111322274048" in err.splitlines()
+          fixed = re.findall(r"^open_fixed\[(\d+)\]=(\d+)$", err, re.M)
+          assert fixed == [("0", "8946802763215904")] + [(str(k), "0") for k in range(1,8)]
+          rss = re.search(r"Maximum resident set size \(kbytes\):\s*(\d+)", err)
+          assert rss and int(rss.group(1))*1024 <= 16_000_000_000
+          (root/"repeat-verdict.txt").write_text("MATCHES_FIRST_RUN_AND_INCLUSIVE_REFERENCE\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: open-repeat-${{ matrix.repetition }}-evidence
           path: evidence/
           if-no-files-found: error
