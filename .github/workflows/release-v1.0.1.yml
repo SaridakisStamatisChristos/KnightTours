@@ -1,0 +1,35 @@
+name: Publish KnightTours v1.0.1
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.0.1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TARGET: 6185272420da16bd9e0be8258f8a84aef12c5277
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 6185272420da16bd9e0be8258f8a84aef12c5277
+          fetch-depth: 0
+      - run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$TARGET"
+          test "$(git hash-object knight_tours.cpp)" = c06474acb0a1d03b90f21045c641631448656509
+          if git ls-remote --exit-code origin refs/tags/v1.0.1 >/dev/null; then
+            git fetch origin tag v1.0.1
+            test "$(git rev-list -n 1 v1.0.1)" = "$TARGET"
+          fi
+          if ! gh release view v1.0.1 >/dev/null 2>&1; then
+            gh release create v1.0.1 --target "$TARGET" --title "KnightTours v1.0.1 — Documentation and audit corrections" --notes-file RELEASE.md
+          fi
+          git fetch origin tag v1.0.1
+          test "$(git rev-list -n 1 v1.0.1)" = "$TARGET"
+          test "$(gh release view v1.0.1 --json isDraft,isPrerelease --jq '.isDraft or .isPrerelease')" = false
+          gh release view v1.0.1 --json url,tagName
