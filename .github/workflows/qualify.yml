@@ -1,6 +1,11 @@
 name: exact-count qualification
 on:
   push:
+    paths:
+      - '**.cpp'
+      - '**.h'
+      - '**.hpp'
+      - '.github/workflows/qualify.yml'
   workflow_dispatch:
 permissions:
   contents: read
