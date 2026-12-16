@@ -1,4 +1,4 @@
-# KnightTours — exact closed knight-tour counter
+# KnightTours — exact closed and open knight-tour counter
 
 **Verified:** all 36 ordered boards, independent oracle, and three default runs locally and on CI passed. Official grading remains on the consumer machine.
 
@@ -39,7 +39,7 @@ The CI workflow captures raw stdout, stderr, exit statuses and timing on a singl
 
 [Actual raw outputs](RAW_OUTPUTS.txt) · [Successful CI](https://github.com/SaridakisStamatisChristos/KnightTours/actions/runs/49639989211) · [89 original evidence files](https://github.com/SaridakisStamatisChristos/KnightTours/actions/runs/49639989211/artifacts/16928465265).
 
-## Boss stage: open tours (qualification in progress)
+## Boss stage: open tours (qualification complete)
 
 Run `./knight_tours --open` or `./knight_tours --open --board R C`. The no-argument mode remains closed. Both modes are exercised by `--crosscheck`.
 
@@ -47,8 +47,26 @@ An undirected Hamiltonian path has two degree-one vertices. Enumerate half cover
 
 For every nonidentity board permutation, an invariant spanning path must be reversed (the only nontrivial automorphism of a path). Test involution and the required number of fixed vertices. Enumerate each legal center: a swapped knight edge for even vertex counts, or a fixed center vertex and a mirrored first step for odd counts. Extend one side, selecting exactly one vertex from each symmetry pair; reflect to recover the other side. Reject knight-adjacent endpoints. This counts every invariant genuinely open path once, without an assumed zero or symmetry division.
 
-The independent DFS walks Hamiltonian paths from each starting vertex, counts only the orientation with smaller starting vertex, excludes knight-adjacent endpoints, and tests canonicalization under the rectangle's own symmetry group. Residual degree pruning allows at most one forced future endpoint. All 52 ordered-board comparisons (26 closed, 26 open) passed locally in 3.25 s with peak RSS 5736 KiB (GCC 14.2.0, AMD EPYC 9V74, four-CPU quota). On 6×6, the two open counts are 2963928 and 370491. The inclusive count is 3318960, of which 355032 are reentrant paths. Source audit: 881 lines, maximum line length 120, no forbidden literals (including open reference values and their specified multiples). The closed no-tour theorem is not applied to open paths, which can exist on those boards. Source: 881 lines, standard C++20. The full 8×8 open count and three-run benchmark are pending; no boss-level score or reference agreement is claimed.
+The independent DFS walks Hamiltonian paths from each starting vertex, counts only the orientation with smaller starting vertex, excludes knight-adjacent endpoints, and tests canonicalization under the rectangle's own symmetry group. Residual degree pruning allows at most one forced future endpoint. All 52 ordered-board comparisons (26 closed, 26 open) passed locally in 3.25 s with peak RSS 5736 KiB (GCC 14.2.0, AMD EPYC 9V74, four-CPU quota). On 6×6, the two open counts are 2963928 and 370491. The inclusive count is 3318960, of which 355032 are reentrant paths. Source audit: 881 lines, maximum line length 120, no forbidden literals (including open reference values and their specified multiples). The closed no-tour theorem is not applied to open paths, which can exist on those boards. Source: 881 lines, standard C++20. All three full 8×8 open computations completed successfully with identical results.
 
 ### Reference convention warning
 
-Knuth, *The Art of Computer Programming*, pre-fascicle 8a, 4 December 2025, section 7.2.2.4, equation (45), https://cs.stanford.edu/~knuth/fasc8a.pdf, reports the Chernov/Stertenbrink 8×8 number as PATH[64], obtained by an algorithm that counts all Hamiltonian paths (including cyclic/reentrant paths). The contemporary enumeration summary https://www.mayhematics.com/t/8a.htm likewise explicitly includes reentrant paths in its open-path numbering convention. For 6×6 that source's 414870 classes correspond to 3318960 total paths, matching the inclusive count obtained here. This challenge explicitly excludes reentrant paths. If the reported inclusive 8×8 count is correct, the predicted strictly open count is 8946802763215904, or 1118350345401988 symmetry classes if all nonidentity fixed counts are zero. These are mathematical predictions from references, **not** observed 8×8 program results. Both conventions are preserved in stderr and the strict result remains stdout. CI mismatch is retained for review, not normalized away.
+Knuth, *The Art of Computer Programming*, pre-fascicle 8a, 4 December 2025, section 7.2.2.4, equation (45), https://cs.stanford.edu/~knuth/fasc8a.pdf, reports the Chernov/Stertenbrink 8×8 number as PATH[64], obtained by an algorithm that counts all Hamiltonian paths (including cyclic/reentrant paths). The contemporary enumeration summary https://www.mayhematics.com/t/8a.htm likewise explicitly includes reentrant paths in its open-path numbering convention. For 6×6 that source's 414870 classes correspond to 3318960 total paths, matching the inclusive count obtained here. This challenge explicitly excludes reentrant paths. The observed inclusive count matches the published reference exactly; subtracting the observed 849111322274048 reentrant paths gives the strict count below. All seven nonidentity fixed counts were computed and are zero. Both conventions are preserved in stderr and the strict result remains stdout. The distinction between conventions is retained explicitly.
+
+### Observed 8×8 results
+
+| Mode | Count | Up to symmetry |
+|---|---:|---:|
+| Strictly open | 8946802763215904 | 1118350345401988 |
+
+Inclusive Hamiltonian paths: 9795914085489952.
+
+| Run | Wall time | Evidence |
+|---|---:|---|
+| 1 | 3:37:38 | [Raw output](https://github.com/SaridakisStamatisChristos/KnightTours/actions/runs/49645134768/artifacts/16957855267) |
+| 2 | 5:00:11 | [Raw output](https://github.com/SaridakisStamatisChristos/KnightTours/actions/runs/49759931590/artifacts/17007689633) |
+| 3 | 4:07:58 | [Raw output](https://github.com/SaridakisStamatisChristos/KnightTours/actions/runs/49759931590/artifacts/17032944945) |
+
+All runs exited successfully, with peak RSS approximately 6.39 GiB. [Final qualification CI](https://github.com/SaridakisStamatisChristos/KnightTours/actions/runs/49759931590). Consumer-machine grading remains pending.
+
+The closed totals were previously published by McKay and the inclusive open totals by Chernov/Stertenbrink as cited by Knuth; this program independently recomputes them and derives the strictly open totals, rather than claiming a new enumeration result.
